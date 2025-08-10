@@ -1,0 +1,88 @@
+
+
+
+{% block content %}
+<div class="row">
+  <div class="col-md-8">
+    {% for post in posts %}
+      <div class="card mb-4">
+        {% if post.thumbnail %}
+          <img src="{{ post.thumbnail.url }}" class="card-img-top" alt="{{ post.title }}">
+        {% endif %}
+        <div class="card-body">
+          <h5 class="card-title">
+            <a href="{{ post.get_absolute_url }}">{{ post.title }}</a>
+          </h5>
+          <p class="card-text">{{ post.content|truncatechars_html:200 }}</p>
+          <p class="card-text">
+            <small class="text-muted">By {{ post.author.username }} • {{ post.created_at|date:"M d, Y" }}</small>
+          </p>
+        </div>
+      </div>
+    {% empty %}
+      <p>No posts found.</p>
+    {% endfor %}
+
+    <!-- Pagination -->
+    <nav aria-label="Page navigation">
+      <ul class="pagination justify-content-center">
+        {% if posts.has_previous %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ posts.previous_page_number }}" aria-label="Previous">
+              <span aria-hidden="true">&laquo;</span> Previous
+            </a>
+          </li>
+        {% else %}
+          <li class="page-item disabled">
+            <span class="page-link">&laquo; Previous</span>
+          </li>
+        {% endif %}
+
+        <li class="page-item disabled">
+          <span class="page-link">
+            Page {{ posts.number }} of {{ posts.paginator.num_pages }}
+          </span>
+        </li>
+
+        {% if posts.has_next %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ posts.next_page_number }}" aria-label="Next">
+              Next <span aria-hidden="true">&raquo;</span>
+            </a>
+          </li>
+        {% else %}
+          <li class="page-item disabled">
+            <span class="page-link">Next &raquo;</span>
+          </li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+
+  <div class="col-md-4">
+    <!-- Search form -->
+    <div class="mb-4">
+      <form method="get" action="{% url 'index' %}" class="d-flex">
+        <input name="q" type="search" class="form-control me-2" placeholder="Search posts..." value="{{ request.GET.q }}">
+        <button type="submit" class="btn btn-outline-primary">Search</button>
+      </form>
+    </div>
+
+    <!-- Categories list -->
+    <div class="card">
+      <div class="card-header">
+        Categories
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for category in categories %}
+          <li class="list-group-item">
+            <a href="?category={{ category.slug }}">{{ category.name }}</a>
+          </li>
+        {% empty %}
+          <li class="list-group-item">No categories found.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

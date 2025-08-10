@@ -1,0 +1,163 @@
+<!-- base.html -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}My Blog{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+
+    {% block head %}{% endblock %}
+  </head>
+  <body>
+    <nav class="navbar navbar-expand-lg navbar-light bg-light">
+      <div class="container">
+        <a class="navbar-brand" href="{% url 'index' %}">MyBlog</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navmenu">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navmenu">
+          <ul class="navbar-nav ms-auto">
+            <li class="nav-item">
+              <form method="get" class="d-flex" action="{% url 'index' %}">
+                <input class="form-control me-2" name="q" type="search" placeholder="Search" aria-label="Search">
+                <button class="btn btn-outline-success" type="submit">Search</button>
+              </form>
+            </li>
+            {% if user.is_authenticated %}
+            <li class="nav-item"><a class="nav-link" href="#">Hi, {{ user.username }}</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'post_create' %}">New Post</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'logout' %}">Logout</a></li>
+            {% else %}
+            <li class="nav-item"><a class="nav-link" href="{% url 'login' %}">Login</a></li>
+            <li class="nav-item"><a class="nav-link" href="{% url 'register' %}">Register</a></li>
+            {% endif %}
+          </ul>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container mt-4">
+      {% if messages %}
+        {% for message in messages %}
+          <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+      {% block content %}{% endblock %}
+    </div>
+
+    <footer class="bg-light mt-5 py-4">
+      <div class="container text-center">&copy; {{ now|date:'Y' }} MyBlog</div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    {% block scripts %}{% endblock %}
+  </body>
+</html>
+index.html (post listing)
+{% extends 'blog/base.html' %}
+{% block title %}Home — MyBlog{% endblock %}
+{% block content %}
+<div class="row">
+  <div class="col-md-8">
+    {% for post in posts %}
+      <div class="card mb-3">
+        {% if post.thumbnail.url %}
+        <img src="{{ post.thumbnail.url }}" class="card-img-top" alt="{{ post.title }}">
+        {% endif %}
+        <div class="card-body">
+          <h5 class="card-title"><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h5>
+          <p class="card-text">{{ post.content|truncatechars_html:200 }}</p>
+          <p class="card-text"><small class="text-muted">{{ post.author }} • {{ post.created_at|date:'M d, Y' }}</small></p>
+        </div>
+      </div>
+    {% empty %}
+      <p>No posts found.</p>
+    {% endfor %}
+
+    <!-- pagination -->
+    <nav aria-label="Page navigation">
+      <ul class="pagination">
+        {% if posts.has_previous %}
+          <li class="page-item"><a class="page-link" href="?page={{ posts.previous_page_number }}">Previous</a></li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link">Page {{ posts.number }} of {{ posts.paginator.num_pages }}</span></li>
+        {% if posts.has_next %}
+          <li class="page-item"><a class="page-link" href="?page={{ posts.next_page_number }}">Next</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+  <div class="col-md-4">
+    <div class="card mb-3">
+      <div class="card-body">
+        <h5>Categories</h5>
+        <ul class="list-unstyled">
+          {% for c in categories %}
+            <li><a href="?category={{ c.slug }}">{{ c.name }}</a></li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+post_detail.html
+{% extends 'blog/base.html' %}
+{% block title %}{{ post.title }} — MyBlog{% endblock %}
+{% block content %}
+<div class="row">
+  <div class="col-md-8">
+    <h1>{{ post.title }}</h1>
+    <p class="text-muted">By {{ post.author }} • {{ post.created_at|date:'M d, Y' }}</p>
+    {% if post.featured_image %}
+      <img src="{{ post.featured_image.url }}" class="img-fluid mb-3" alt="{{ post.title }}">
+    {% endif %}
+
+    <div class="mb-4">{{ post.content|safe }}</div>
+
+    <!-- Social sharing -->
+    <div class="mb-4">
+      <a target="_blank" href="https://twitter.com/intent/tweet?text={{ post.title|urlencode }}&url={{ absolute_url }}" class="btn btn-outline-primary btn-sm">Share on Twitter</a>
+      <a target="_blank" href="https://www.facebook.com/sharer/sharer.php?u={{ absolute_url }}" class="btn btn-outline-primary btn-sm">Share on Facebook</a>
+      <a target="_blank" href="https://www.linkedin.com/shareArticle?mini=true&url={{ absolute_url }}&title={{ post.title|urlencode }}" class="btn btn-outline-primary btn-sm">Share on LinkedIn</a>
+    </div>
+
+    <!-- Comments -->
+    <h5>Comments</h5>
+    {% for comment in post.comments.filter(approved=True) %}
+      <div class="mb-2">
+        <strong>{{ comment.name }}</strong> <small class="text-muted">{{ comment.created_at|date:'M d, Y H:i' }}</small>
+        <p>{{ comment.body }}</p>
+      </div>
+    {% empty %}
+      <p>No comments yet.</p>
+    {% endfor %}
+
+    <h5 class="mt-4">Leave a comment</h5>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button class="btn btn-primary">Submit</button>
+    </form>
+  </div>
+
+  <div class="col-md-4">
+    <!-- Sidebar: tags, recent posts, etc. (optional) -->
+  </div>
+</div>
+{% endblock %}
+post_form.html (create/edit)
+{% extends 'blog/base.html' %}
+{% block content %}
+  <h2>{% if post %}Edit{% else %}Create{% endif %} Post</h2>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button class="btn btn-success">Save</button>
+  </form>
+{% endblock %}
+register.html and activation_email.html
+register.html is a simple form that uses RegisterForm. activation_email.html is plain text message with the activation link. The activation email will appear in console during development.

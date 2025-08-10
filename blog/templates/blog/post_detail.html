@@ -1,0 +1,67 @@
+{% extends 'blog/base.html' %}
+
+{% block title %}{{ post.title }} — MyBlog{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col-md-8">
+    <h1>{{ post.title }}</h1>
+    <p class="text-muted">By {{ post.author }} • {{ post.created_at|date:"M d, Y" }}</p>
+
+    {% if post.featured_image %}
+      <img src="{{ post.featured_image.url }}" class="img-fluid mb-3" alt="{{ post.title }}">
+    {% endif %}
+
+    <div class="mb-4">
+  <p><strong>This is a test paragraph.</strong> Should be bold and rendered as HTML.</p>
+</div>
+
+
+    <!-- Social sharing buttons -->
+    <div class="mb-4">
+      {% comment %} Make sure absolute_url is passed from your view context {% endcomment %}
+      <a target="_blank" href="https://twitter.com/intent/tweet?text={{ post.title|urlencode }}&url={{ absolute_url|urlencode }}" class="btn btn-outline-primary btn-sm me-2">Share on Twitter</a>
+      <a target="_blank" href="https://www.facebook.com/sharer/sharer.php?u={{ absolute_url|urlencode }}" class="btn btn-outline-primary btn-sm me-2">Share on Facebook</a>
+      <a target="_blank" href="https://www.linkedin.com/shareArticle?mini=true&url={{ absolute_url|urlencode }}&title={{ post.title|urlencode }}" class="btn btn-outline-primary btn-sm">Share on LinkedIn</a>
+    </div>
+
+    <!-- Comments section -->
+    <h5>Comments</h5>
+    {% for comment in post.comments.filter(approved=True) %}
+      <div class="mb-3 p-3 border rounded">
+        <strong>{{ comment.name }}</strong> 
+        <small class="text-muted">{{ comment.created_at|date:"M d, Y H:i" }}</small>
+        <p>{{ comment.body }}</p>
+      </div>
+    {% empty %}
+      <p>No comments yet. Be the first to comment!</p>
+    {% endfor %}
+
+    <h5 class="mt-4">Leave a Comment</h5>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button class="btn btn-primary">Submit</button>
+    </form>
+  </div>
+  
+  <div class="col-md-4">
+    <!-- Sidebar -->
+    <div class="card mb-3">
+      <div class="card-header">
+        Categories
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for category in categories %}
+          <li class="list-group-item">
+            <a href="{% url 'category_posts' category.slug %}">{{ category.name }}</a>
+          </li>
+        {% empty %}
+          <li class="list-group-item">No categories found.</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <!-- You can add more sidebar widgets here -->
+  </div>
+</div>
+{% endblock %}
